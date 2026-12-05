@@ -1,0 +1,21 @@
+id: DET-005
+name: LSASS memory access (credential dumping)
+technique: T1003.001
+technique_name: 'OS Credential Dumping: LSASS Memory'
+tactic: credential-access
+severity: critical
+data_source: Sysmon (EventCode 10, ProcessAccess)
+description: A non-system process opens lsass.exe with access rights used by Mimikatz, procdump and comsvcs MiniDump.
+search: |
+  index=sysmon sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventCode=10 TargetImage="*\\lsass.exe"
+    GrantedAccess IN ("0x1010", "0x1410", "0x1438", "0x143a", "0x1fffff")
+    NOT SourceImage IN ("*\\MsMpEng.exe", "*\\csrss.exe", "*\\wininit.exe", "*\\svchost.exe")
+  | stats count values(GrantedAccess) AS access BY host, SourceImage, SourceUser
+  | sort - count
+false_positives:
+- 'EDR / AV agents and some backup tools: allow-list by signed path'
+response:
+- Isolate the host immediately
+- Assume every credential cached on that host is compromised; reset them, prioritising privileged accounts
+- Hunt for reuse of those accounts (DET-002, DET-003)
+test: 'Atomic Red Team T1003.001 (comsvcs.dll MiniDump) in a lab VM'

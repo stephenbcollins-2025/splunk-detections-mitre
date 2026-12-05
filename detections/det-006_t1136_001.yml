@@ -1,0 +1,20 @@
+id: DET-006
+name: New local account added to Administrators
+technique: T1136.001
+technique_name: 'Create Account: Local Account'
+tactic: persistence
+severity: high
+data_source: Windows Security Event Log (4720, 4732)
+description: A local account is created and added to the Administrators group within 30 minutes.
+search: |
+  index=wineventlog sourcetype=WinEventLog:Security (EventCode=4720 OR (EventCode=4732 Group_Name="Administrators"))
+  | eval new_account=coalesce(Target_User_Name, Member_Name)
+  | transaction host new_account maxspan=30m startswith=(EventCode=4720) endswith=(EventCode=4732)
+  | table _time, host, new_account, Subject_Account_Name, duration
+false_positives:
+- Imaging or provisioning scripts during a build window
+response:
+- Check the ticket or change record for the account
+- 'If unexplained: disable the account, find the creating process and session'
+- Review other hosts for the same account name
+test: net user labadmin P@ssw0rd! /add && net localgroup administrators labadmin /add

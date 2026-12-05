@@ -1,0 +1,24 @@
+id: DET-002
+name: Successful logon after brute force
+technique: T1078
+technique_name: Valid Accounts
+tactic: initial-access
+severity: high
+data_source: Windows Security Event Log (4625, 4624)
+description: 'A source with 10+ failed logons in 15 minutes then logs on successfully as the same account: likely compromised
+  credentials.'
+search: |
+  index=wineventlog sourcetype=WinEventLog:Security (EventCode=4625 OR EventCode=4624)
+  | eval outcome=if(EventCode=4624,"success","failure")
+  | bin _time span=15m
+  | stats count(eval(outcome="failure")) AS failures count(eval(outcome="success")) AS successes
+          min(eval(if(outcome="success",_time,null()))) AS first_success BY _time, src_ip, user
+  | where failures >= 10 AND successes >= 1
+  | convert ctime(first_success)
+false_positives:
+- User finally remembering a changed password (usually fewer than 10 failures)
+response:
+- 'Treat the account as compromised: disable it, revoke sessions and tokens'
+- Review everything the account did after first_success
+- Hunt for the same src_ip against other accounts (password spraying)
+test: Generate 10 bad logons then a good one for a lab user from one host

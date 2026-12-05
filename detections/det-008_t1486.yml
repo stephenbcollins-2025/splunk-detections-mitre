@@ -1,0 +1,23 @@
+id: DET-008
+name: Mass file modification (ransomware encryption)
+technique: T1486
+technique_name: Data Encrypted for Impact
+tactic: impact
+severity: critical
+data_source: Sysmon (EventCode 11, FileCreate)
+description: One process creates or renames 300+ files across 20+ directories within one minute.
+search: |
+  index=sysmon sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventCode=11
+  | rex field=TargetFilename "^(?<dir>.*)\\[^\\]+$"
+  | rex field=TargetFilename "\.(?<ext>[^\.\\]+)$"
+  | bin _time span=1m
+  | stats count AS files dc(dir) AS dirs dc(ext) AS exts values(ext) AS sample_ext BY _time, host, Image
+  | where files >= 300 AND dirs >= 20
+  | sort - files
+false_positives:
+- 'Backup, sync (OneDrive, Dropbox) and software installers: allow-list by signed Image'
+response:
+- Isolate the host (EDR network containment)
+- Kill the process tree; preserve a sample
+- Check DET-007 on the same host; start the ransomware playbook
+test: Run a benign script that writes 500 files across 30 folders in a lab VM

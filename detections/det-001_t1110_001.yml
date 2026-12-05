@@ -1,0 +1,22 @@
+id: DET-001
+name: Brute force against Windows accounts
+technique: T1110.001
+technique_name: 'Brute Force: Password Guessing'
+tactic: credential-access
+severity: medium
+data_source: Windows Security Event Log (4625)
+description: Ten or more failed logons for one account from one source within 10 minutes.
+search: |
+  index=wineventlog sourcetype=WinEventLog:Security EventCode=4625
+  | bin _time span=10m
+  | stats count AS failures dc(Workstation_Name) AS hosts values(Failure_Reason) AS reasons BY _time, src_ip, user
+  | where failures >= 10
+  | sort - failures
+false_positives:
+- Service account with an expired password retrying on a schedule
+- User with a stale password on a phone or mapped drive
+response:
+- Check whether any 4624 success followed from the same src_ip (see DET-002)
+- Block or rate-limit the source at the firewall/VPN if external
+- Reset the password and confirm with the user if internal
+test: 'Atomic Red Team T1110.001 (brute force via net use) in a lab domain'

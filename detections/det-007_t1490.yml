@@ -1,0 +1,22 @@
+id: DET-007
+name: Shadow copy deletion or recovery disabled
+technique: T1490
+technique_name: Inhibit System Recovery
+tactic: impact
+severity: critical
+data_source: Sysmon (EventCode 1) or Windows 4688
+description: 'vssadmin, wmic, wbadmin or bcdedit used to delete backups or disable recovery: a common ransomware precursor.'
+search: |
+  index=sysmon sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventCode=1
+  | eval cl=lower(CommandLine)
+  | where (like(cl, "%vssadmin%delete%shadows%")) OR (like(cl, "%wmic%shadowcopy%delete%"))
+       OR (like(cl, "%wbadmin%delete%catalog%")) OR (like(cl, "%bcdedit%recoveryenabled%no%"))
+       OR (like(cl, "%bcdedit%bootstatuspolicy%ignoreallfailures%"))
+  | table _time, host, user, ParentImage, CommandLine
+false_positives:
+- 'Rare: storage administrators resizing shadow storage (uses ''resize'', not ''delete'')'
+response:
+- 'Treat as active ransomware: isolate the host and neighbours now'
+- 'Protect backups: confirm off-host / immutable copies are untouched'
+- Escalate to incident commander
+test: 'Atomic Red Team T1490 in an isolated snapshot VM'

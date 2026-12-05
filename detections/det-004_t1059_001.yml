@@ -1,0 +1,24 @@
+id: DET-004
+name: Encoded or obfuscated PowerShell
+technique: T1059.001
+technique_name: 'Command and Scripting Interpreter: PowerShell'
+tactic: execution
+severity: high
+data_source: Sysmon (EventCode 1) or Windows 4688 with command-line auditing
+description: PowerShell launched with an encoded command, a download cradle, or execution-policy bypass with a hidden window.
+search: |
+  index=sysmon sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventCode=1
+    (Image="*\\powershell.exe" OR Image="*\\pwsh.exe")
+  | eval cl=lower(CommandLine)
+  | where match(cl, "\s-e(nc|ncodedcommand)?\s") OR like(cl, "%frombase64string%")
+       OR like(cl, "%downloadstring%") OR like(cl, "%iex%(new-object%")
+       OR (like(cl, "%-ep bypass%") AND like(cl, "%-w%hidden%"))
+  | table _time, host, user, ParentImage, CommandLine
+  | sort - _time
+false_positives:
+- Some management agents (SCCM, RMM tools) use -EncodedCommand; baseline by ParentImage
+response:
+- Decode the Base64 payload (UTF-16LE) and review it
+- Check child processes and network connections from the same process GUID
+- Isolate the host if the payload downloads or injects code
+test: 'Atomic Red Team T1059.001 (encoded command)'

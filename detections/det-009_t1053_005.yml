@@ -1,0 +1,22 @@
+id: DET-009
+name: Suspicious scheduled task created
+technique: T1053.005
+technique_name: 'Scheduled Task/Job: Scheduled Task'
+tactic: persistence
+severity: medium
+data_source: Windows Security Event Log (4698)
+description: A scheduled task whose action runs a script interpreter or a binary from a user-writable path.
+search: |
+  index=wineventlog sourcetype=WinEventLog:Security EventCode=4698
+  | rex field=Message "(?s)<Command>(?<task_command>[^<]+)</Command>"
+  | eval c=lower(task_command)
+  | where like(c, "%powershell%") OR like(c, "%cmd.exe%") OR like(c, "%wscript%") OR like(c, "%mshta%")
+       OR like(c, "%\\appdata\\%") OR like(c, "%\\temp\\%") OR like(c, "%\\users\\public\\%")
+  | table _time, host, Subject_Account_Name, Task_Name, task_command
+false_positives:
+- Software updaters (Google, Adobe) that run from AppData
+response:
+- Export the task XML and review the action and trigger
+- Find the process that created it
+- Delete the task and hunt for the same name on other hosts
+test: 'Atomic Red Team T1053.005'

@@ -1,0 +1,91 @@
+{
+  "name": "splunk-detections-mitre coverage",
+  "versions": {
+    "layer": "4.5",
+    "navigator": "5.1.0",
+    "attack": "16"
+  },
+  "domain": "enterprise-attack",
+  "description": "Techniques covered by this repository's Splunk detections. Score = highest severity.",
+  "gradient": {
+    "colors": [
+      "#ffffff",
+      "#66b1ff",
+      "#ff6666"
+    ],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "techniques": [
+    {
+      "techniqueID": "T1110.001",
+      "tactic": "credential-access",
+      "score": 50,
+      "comment": "DET-001: Brute force against Windows accounts",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1078",
+      "tactic": "initial-access",
+      "score": 75,
+      "comment": "DET-002: Successful logon after brute force",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1021.001",
+      "tactic": "lateral-movement",
+      "score": 75,
+      "comment": "DET-003: RDP fan-out from one internal host",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.001",
+      "tactic": "execution",
+      "score": 75,
+      "comment": "DET-004: Encoded or obfuscated PowerShell",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1003.001",
+      "tactic": "credential-access",
+      "score": 100,
+      "comment": "DET-005: LSASS memory access (credential dumping)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1136.001",
+      "tactic": "persistence",
+      "score": 75,
+      "comment": "DET-006: New local account added to Administrators",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1490",
+      "tactic": "impact",
+      "score": 100,
+      "comment": "DET-007: Shadow copy deletion or recovery disabled",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1486",
+      "tactic": "impact",
+      "score": 100,
+      "comment": "DET-008: Mass file modification (ransomware encryption)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1053.005",
+      "tactic": "persistence",
+      "score": 50,
+      "comment": "DET-009: Suspicious scheduled task created",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1070.001",
+      "tactic": "defense-evasion",
+      "score": 75,
+      "comment": "DET-010: Security event log cleared",
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+id: DET-010
+name: Security event log cleared
+technique: T1070.001
+technique_name: 'Indicator Removal: Clear Windows Event Logs'
+tactic: defense-evasion
+severity: high
+data_source: Windows Security (1102) and System (104) logs
+description: 'The Security or another event log is cleared: often done right after an intrusion.'
+search: |
+  index=wineventlog ((sourcetype=WinEventLog:Security EventCode=1102) OR (sourcetype=WinEventLog:System EventCode=104))
+  | eval log=coalesce(Channel, sourcetype)
+  | table _time, host, user, Subject_Account_Name, log
+false_positives:
+- Very rare outside of imaging; still worth a look every time
+response:
+- Find what happened just before the clear in forwarded logs (the SIEM copy survives)
+- Treat the host and the clearing account as compromised
+- Confirm log forwarding is still working
+test: wevtutil cl Security (lab only)
