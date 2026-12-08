@@ -1,0 +1,29 @@
+title: Suspicious scheduled task created (DET-009)
+id: 28b1b22c-c7f3-5e11-8755-4d36439d16bd
+status: experimental
+description: A scheduled task whose action runs a script host or a binary from a user-writable folder.
+references:
+  - https://attack.mitre.org/techniques/T1053/005/
+author: Stephen Collins
+date: 2026-12-07
+tags:
+  - attack.persistence
+  - attack.t1053.005
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+    TaskContent|contains:
+      - 'powershell'
+      - 'cmd.exe'
+      - 'wscript'
+      - 'mshta'
+      - '\AppData\'
+      - '\Temp\'
+      - '\Users\Public\'
+  condition: selection
+falsepositives:
+  - Software updaters that install tasks under AppData
+level: medium
