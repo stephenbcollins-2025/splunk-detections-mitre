@@ -1,0 +1,41 @@
+title: File created by a process
+name: det_008_file_create
+id: f7a54f37-d535-54da-9b96-f7b06ad96506
+status: experimental
+description: A file created or overwritten (Sysmon EventCode 11). Base rule for DET-008.
+author: Stephen Collins
+date: 2026-12-07
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    TargetFilename|contains: '\'
+  condition: selection
+level: informational
+---
+title: Mass file modification (DET-008)
+id: 465731e2-d854-5d56-ab39-4c29b7e01be7
+status: experimental
+description: One process writes 300 or more distinct files within one minute. The Splunk version also requires 20 or more directories, which Sigma correlation cannot express.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+author: Stephen Collins
+date: 2026-12-07
+tags:
+  - attack.impact
+  - attack.t1486
+correlation:
+  type: value_count
+  rules:
+    - det_008_file_create
+  group-by:
+    - Computer
+    - Image
+  timespan: 1m
+  condition:
+    field: TargetFilename
+    gte: 300
+falsepositives:
+  - Backup, sync (OneDrive, Dropbox) and software installers
+level: critical

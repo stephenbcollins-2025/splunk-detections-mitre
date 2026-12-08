@@ -1,0 +1,40 @@
+title: Shadow copy deletion or recovery disabled (DET-007)
+id: 5dcce7cc-acb2-5255-9a5c-29292148c81e
+status: experimental
+description: Commands that delete shadow copies or the backup catalog, or turn off Windows recovery.
+references:
+  - https://attack.mitre.org/techniques/T1490/
+author: Stephen Collins
+date: 2026-12-07
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_vssadmin:
+    CommandLine|contains|all:
+      - 'vssadmin'
+      - 'delete'
+      - 'shadows'
+  selection_wmic:
+    CommandLine|contains|all:
+      - 'wmic'
+      - 'shadowcopy'
+      - 'delete'
+  selection_wbadmin:
+    CommandLine|contains|all:
+      - 'wbadmin'
+      - 'delete'
+      - 'catalog'
+  selection_bcdedit:
+    CommandLine|contains|all:
+      - 'bcdedit'
+    CommandLine|contains:
+      - 'recoveryenabled no'
+      - 'bootstatuspolicy ignoreallfailures'
+  condition: 1 of selection_*
+falsepositives:
+  - Backup software maintenance jobs (rare; verify the parent process)
+level: critical

@@ -1,0 +1,33 @@
+title: LSASS memory access (DET-005)
+id: 8e7e03e8-3789-50a3-b1c7-3c387c0fc63f
+status: experimental
+description: A process opens lsass.exe with access rights used by credential dumping tools.
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+author: Stephen Collins
+date: 2026-12-07
+tags:
+  - attack.credential-access
+  - attack.t1003.001
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection:
+    TargetImage|endswith: '\lsass.exe'
+    GrantedAccess:
+      - '0x1010'
+      - '0x1410'
+      - '0x1438'
+      - '0x143a'
+      - '0x1fffff'
+  filter_system:
+    SourceImage|endswith:
+      - '\MsMpEng.exe'
+      - '\csrss.exe'
+      - '\wininit.exe'
+      - '\svchost.exe'
+  condition: selection and not filter_system
+falsepositives:
+  - EDR and AV agents and some backup tools; allow-list them by signed path
+level: critical
