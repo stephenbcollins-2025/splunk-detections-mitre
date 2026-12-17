@@ -1,0 +1,58 @@
+title: Brute force burst against one account
+name: det_002_failure_burst
+id: ce13798d-3824-56ec-b870-eaabd373ef52
+status: experimental
+description: Ten or more failed logons for one account from one source within 15 minutes.
+author: Stephen Collins
+date: 2026-12-07
+correlation:
+  type: event_count
+  rules:
+    - det_001_failed_logon
+  group-by:
+    - IpAddress
+    - TargetUserName
+  timespan: 15m
+  condition:
+    gte: 10
+level: informational
+---
+title: Successful Windows logon
+name: det_002_successful_logon
+id: b4979fd7-1cf3-5bd1-ae1b-b43ca03be094
+status: experimental
+description: A successful logon (4624). Base rule for DET-002.
+author: Stephen Collins
+date: 2026-12-07
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+  condition: selection
+level: informational
+---
+title: Successful logon after brute force (DET-002)
+id: bccf8d5f-7947-5fae-98e7-eff4bd4ca8cd
+status: experimental
+description: A burst of failed logons followed by a success for the same account and source within 15 minutes.
+references:
+  - https://attack.mitre.org/techniques/T1078/
+author: Stephen Collins
+date: 2026-12-07
+tags:
+  - attack.initial-access
+  - attack.t1078
+correlation:
+  type: temporal_ordered
+  rules:
+    - det_002_failure_burst
+    - det_002_successful_logon
+  group-by:
+    - IpAddress
+    - TargetUserName
+  timespan: 15m
+falsepositives:
+  - User who forgot a changed password and then got it right
+level: high

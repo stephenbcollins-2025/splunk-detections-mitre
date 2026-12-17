@@ -1,0 +1,60 @@
+title: Local account created
+name: det_006_account_created
+id: 8de2f646-833d-52ce-89b7-189b2c16b15e
+status: experimental
+description: A local user account was created (4720). Base rule for DET-006.
+author: Stephen Collins
+date: 2026-12-07
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4720
+  condition: selection
+level: informational
+---
+title: Member added to local Administrators
+name: det_006_added_to_admins
+id: 7cb29fa9-9bc1-542f-b462-ed0856f129b5
+status: experimental
+description: A member was added to the local Administrators group (4732). Base rule for DET-006.
+author: Stephen Collins
+date: 2026-12-07
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4732
+    TargetUserName: 'Administrators'
+  condition: selection
+level: informational
+---
+title: New local account added to Administrators (DET-006)
+id: d1b71075-9791-546f-88f4-af7572e54f23
+status: experimental
+description: A new local account is created and added to Administrators on the same host within 30 minutes.
+references:
+  - https://attack.mitre.org/techniques/T1136/001/
+author: Stephen Collins
+date: 2026-12-07
+tags:
+  - attack.persistence
+  - attack.t1136.001
+correlation:
+  type: temporal_ordered
+  rules:
+    - det_006_account_created
+    - det_006_added_to_admins
+  group-by:
+    - Computer
+    - new_account
+  aliases:
+    new_account:
+      det_006_account_created: TargetSid
+      det_006_added_to_admins: MemberSid
+  timespan: 30m
+falsepositives:
+  - Imaging or provisioning scripts that create a local admin by design
+level: high

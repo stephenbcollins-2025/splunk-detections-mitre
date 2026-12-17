@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/stephenbcollins-2025/splunk-detections-mitre/actions/workflows/ci.yml/badge.svg)](https://github.com/stephenbcollins-2025/splunk-detections-mitre/actions/workflows/ci.yml)
 
-**Ten Splunk detections for the attack chain that ends in ransomware, written as detection-as-code.** Each rule is a reviewed YAML file with its ATT&CK mapping, data source, tuning notes, a response runbook and a way to test it. CI validates every rule and regenerates the coverage map.
+**Ten Splunk detections for the attack chain that ends in ransomware, written as detection-as-code.** Each rule is a reviewed YAML file with its ATT&CK mapping, data source, tuning notes, a response runbook and a way to test it. CI validates every rule, regenerates the coverage map, and converts a vendor-neutral [Sigma](https://sigmahq.io/) version of each rule.
+
+> Initial version published Dec 2026; development continues in the open through issues and pull requests.
 
 ## Coverage
 
@@ -60,7 +62,24 @@ It also regenerates the coverage table and the Navigator layer, and a test fails
 ```bash
 pip install pyyaml pytest
 python scripts/build.py      # validate + regenerate docs/
-pytest -q
+pytest -q                    # 11 tests
+```
+
+## Sigma versions
+
+Every rule in `detections/` has a twin in [`sigma/`](sigma/) with the same file name and ATT&CK tag, so the logic can move to Microsoft Sentinel, Elastic or any other SIEM that Sigma supports. Threshold rules use [Sigma correlation rules](https://sigmahq.io/docs/meta/correlations.html):
+
+| Rule | Sigma form |
+|---|---|
+| DET-001, DET-002 | `event_count` of failed logons per source and account; DET-002 adds `temporal_ordered` with a following success |
+| DET-003 | `value_count` of distinct destination hosts per source |
+| DET-006 | `temporal_ordered`: account created, then added to Administrators, joined on the account SID |
+| DET-008 | `value_count` of distinct files per process. The Splunk version's 20-directory condition has no Sigma equivalent |
+| Others | Single-event rules |
+
+```bash
+pip install pysigma pysigma-backend-splunk pysigma-pipeline-sysmon pysigma-pipeline-windows
+python scripts/sigma_check.py      # check pairing and tags, print each rule as Splunk SPL
 ```
 
 ## Data sources assumed
@@ -73,7 +92,7 @@ pytest -q
 Field names follow the Splunk Add-on for Microsoft Windows and Sysmon. Adjust `index=` and `sourcetype=` to match your environment, and replace the hard-coded thresholds with lookups once you have a baseline.
 
 ## Stack
-`Splunk SPL` · `Sysmon` · `Windows Event Logs` · `MITRE ATT&CK` · `ATT&CK Navigator` · `Atomic Red Team` · `Python` · `YAML` · `GitHub Actions`
+`Splunk SPL` · `Sigma` · `pySigma` · `Sysmon` · `Windows Event Logs` · `MITRE ATT&CK` · `ATT&CK Navigator` · `Atomic Red Team` · `Python` · `YAML` · `GitHub Actions`
 
 ---
 Stephen Collins · [LinkedIn](https://linkedin.com/in/stephen-b-collins) · MIT License

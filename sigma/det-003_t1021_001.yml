@@ -1,0 +1,45 @@
+title: Internal RDP logon
+name: det_003_internal_rdp_logon
+id: d9a0a1c1-926f-587b-91a2-871ddce40b08
+status: experimental
+description: An interactive RDP logon (4624, logon type 10) from a private address. Base rule for DET-003.
+author: Stephen Collins
+date: 2026-12-07
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType: 10
+    IpAddress|cidr:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+  condition: selection
+level: informational
+---
+title: RDP fan-out from one internal host (DET-003)
+id: 2a20bfcf-9418-5435-b0e0-660bb18c154a
+status: experimental
+description: One internal source opens RDP sessions to four or more distinct hosts within an hour.
+references:
+  - https://attack.mitre.org/techniques/T1021/001/
+author: Stephen Collins
+date: 2026-12-07
+tags:
+  - attack.lateral-movement
+  - attack.t1021.001
+correlation:
+  type: value_count
+  rules:
+    - det_003_internal_rdp_logon
+  group-by:
+    - IpAddress
+  timespan: 1h
+  condition:
+    field: Computer
+    gte: 4
+falsepositives:
+  - Jump boxes and IT admin workstations
+level: high

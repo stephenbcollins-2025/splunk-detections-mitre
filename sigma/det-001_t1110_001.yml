@@ -1,0 +1,41 @@
+title: Failed Windows logon
+name: det_001_failed_logon
+id: 3dd8e5b3-2912-5ed1-b683-9d5f917eb358
+status: experimental
+description: A failed logon (4625). Base rule for the DET-001 brute force correlation.
+author: Stephen Collins
+date: 2026-12-07
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  condition: selection
+level: informational
+---
+title: Brute force against Windows accounts (DET-001)
+id: 4e370c22-497c-520f-8b4d-81ebdd372395
+status: experimental
+description: Ten or more failed logons for one account from one source within 10 minutes.
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+author: Stephen Collins
+date: 2026-12-07
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+correlation:
+  type: event_count
+  rules:
+    - det_001_failed_logon
+  group-by:
+    - IpAddress
+    - TargetUserName
+  timespan: 10m
+  condition:
+    gte: 10
+falsepositives:
+  - Service account with an expired password retrying on a schedule
+  - User with a stale password on a phone or mapped drive
+level: medium
