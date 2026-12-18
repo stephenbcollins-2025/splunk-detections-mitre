@@ -62,7 +62,7 @@ It also regenerates the coverage table and the Navigator layer, and a test fails
 ```bash
 pip install pyyaml pytest
 python scripts/build.py      # validate + regenerate docs/
-pytest -q                    # 11 tests
+pytest -q                    # 18 tests
 ```
 
 ## Sigma versions
@@ -81,6 +81,23 @@ Every rule in `detections/` has a twin in [`sigma/`](sigma/) with the same file 
 pip install pysigma pysigma-backend-splunk pysigma-pipeline-sysmon pysigma-pipeline-windows
 python scripts/sigma_check.py      # check pairing and tags, print each rule as Splunk SPL
 ```
+
+## Tested against real attack data
+
+The Sigma twins were replayed against [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES): 278 Windows log files, 37,364 events, recorded while real attack tools ran (Mimikatz, Meterpreter, Atomic Red Team and others). `scripts/replay_evtx.py` is a small Sigma evaluator for the features these rules use, including all three correlation types. CI replays the set on every push and fails if a rule stops firing. Full results: [docs/replay_results.md](docs/replay_results.md).
+
+| Rule | Result on recorded attacks |
+|---|---|
+| DET-004 Encoded PowerShell | Fired in 3 files: an encoded command, a Meterpreter PsExec stager, and a `DownloadFile` cradle |
+| DET-005 LSASS access | Fired in 12 files, including Mimikatz, Invoke-Mimikatz, Dumpert, PPLdump and a vulnerable-driver memory dump |
+| DET-007 Recovery inhibition | Fired 8 times on Atomic Red Team: `vssadmin`, `wbadmin` and both `bcdedit` variants |
+| DET-009 Suspicious scheduled task | Fired in 3 files, including remote task creation over ATSVC |
+| DET-010 Log cleared | Fired in 26 files: real 1102 and 104 events, many from log clears before each recording |
+| DET-001, 002, 003, 006, 008 | Did not fire: the set has no matching activity. It holds 1 failed logon (DET-001 and 002 need 10), 2 RDP logons (DET-003 needs 4 hosts), no account added to Administrators, and no mass encryption |
+
+**What the replay changed.** It found a PowerShell `DownloadFile` cradle and an `-exec bypass` spelling that DET-004 missed. Both were added to the Splunk and Sigma versions, and the replay now catches the cradle.
+
+**The five rules with no matching data** are checked in [`tests/test_replay.py`](tests/test_replay.py) with synthetic events: each has a case that must fire and one that must not (9 failures vs 10, 3 hosts vs 4, a different SID, 299 files vs 300). Next step: replay them against Splunk's [attack_data](https://github.com/splunk/attack_data) brute-force and ransomware sets.
 
 ## Data sources assumed
 

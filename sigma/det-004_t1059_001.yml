@@ -1,7 +1,7 @@
 title: Encoded or obfuscated PowerShell (DET-004)
 id: 95f4fd46-da52-54a0-9dd2-713d22cb9b67
 status: experimental
-description: PowerShell started with an encoded command, base64 decoding, a download cradle, or a hidden window with execution policy bypass.
+description: PowerShell started with an encoded command, base64 decoding, a download cradle, or a hidden window with execution policy bypass (-ep, -exec or -ExecutionPolicy).
 references:
   - https://attack.mitre.org/techniques/T1059/001/
 author: Stephen Collins
@@ -26,10 +26,11 @@ detection:
     CommandLine|contains:
       - 'FromBase64String'
       - 'DownloadString'
+      - 'DownloadFile'
       - 'IEX (New-Object'
   selection_hidden_bypass:
     CommandLine|contains|all:
-      - '-ep bypass'
+      - ' bypass'
       - 'hidden'
   condition: selection_img and (selection_encoded or selection_cradle or selection_hidden_bypass)
 falsepositives:
