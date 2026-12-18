@@ -22,3 +22,21 @@ jobs:
         run: python scripts/sigma_check.py --quiet
       - name: Tests (incl. coverage docs up to date)
         run: pytest -q tests
+
+  replay:
+    name: Replay rules against public attack data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml evtx==0.18.0
+      - name: Fetch EVTX-ATTACK-SAMPLES at a pinned commit
+        run: |
+          git clone --quiet https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES.git /tmp/evtx
+          git -C /tmp/evtx checkout --quiet 4ceed2f4706daf601c212a8f91c113dd85349a2c
+      - name: Replay (fails if fewer than 5 rules fire)
+        run: python scripts/replay_evtx.py /tmp/evtx --out /tmp/replay.md --min-fired 5
+      - name: Results match docs/replay_results.md
+        run: diff -u docs/replay_results.md /tmp/replay.md

@@ -5,14 +5,15 @@ technique_name: 'Command and Scripting Interpreter: PowerShell'
 tactic: execution
 severity: high
 data_source: Sysmon (EventCode 1) or Windows 4688 with command-line auditing
-description: PowerShell launched with an encoded command, a download cradle, or execution-policy bypass with a hidden window.
+description: PowerShell launched with an encoded command, a download cradle (DownloadString, DownloadFile), or execution-policy bypass (-ep, -exec or -ExecutionPolicy) with a hidden window.
+tuning: Replay against EVTX-ATTACK-SAMPLES (Dec 2026) found a DownloadFile cradle the first version missed; DownloadFile and the -exec / -ExecutionPolicy spellings were added.
 search: |
   index=sysmon sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventCode=1
     (Image="*\\powershell.exe" OR Image="*\\pwsh.exe")
   | eval cl=lower(CommandLine)
   | where match(cl, "\s-e(nc|ncodedcommand)?\s") OR like(cl, "%frombase64string%")
-       OR like(cl, "%downloadstring%") OR like(cl, "%iex%(new-object%")
-       OR (like(cl, "%-ep bypass%") AND like(cl, "%-w%hidden%"))
+       OR like(cl, "%downloadstring%") OR like(cl, "%downloadfile%") OR like(cl, "%iex%(new-object%")
+       OR (like(cl, "% bypass%") AND like(cl, "%-w%hidden%"))
   | table _time, host, user, ParentImage, CommandLine
   | sort - _time
 false_positives:
